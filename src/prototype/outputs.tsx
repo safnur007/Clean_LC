@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, ClipboardList, Copy, Mail, Printer } from 'lucide-react';
 import { amendmentBody, amendmentSubject, documents, findings, shipment } from '../data/mockAuditData';
 
@@ -7,18 +7,19 @@ const internalFixes = findings.filter(finding => finding.path === 'internal');
 export function Outputs() {
   const [tab, setTab] = useState<'internal' | 'buyer'>('internal');
   const [notice, setNotice] = useState<{ text: string; ok: boolean }>();
-  const dismiss = useRef<number>(undefined);
-  useEffect(() => () => window.clearTimeout(dismiss.current), []);
+  useEffect(() => {
+    if (!notice) return;
+    const dismiss = window.setTimeout(() => setNotice(undefined), notice.ok ? 2000 : 3000);
+    return () => window.clearTimeout(dismiss);
+  }, [notice]);
 
-  async function copy(text: string, label: string) {
-    window.clearTimeout(dismiss.current);
+  async function copy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      setNotice({ text: label + ' copied to clipboard.', ok: true });
+      setNotice({ text: 'Copied!', ok: true });
     } catch {
       setNotice({ text: 'Clipboard access is unavailable. You can select and copy the text directly.', ok: false });
     }
-    dismiss.current = window.setTimeout(() => setNotice(undefined), 3000);
   }
 
   const checklist = ['Internal fix checklist · ' + shipment.reference, ...internalFixes.map(finding =>
@@ -41,13 +42,13 @@ export function Outputs() {
           <td>{documents.find(doc => doc.id === finding.document)?.label}</td>
         </tr>)}</tbody>
       </table>
-      <div className="output-actions"><button className="outline-btn" type="button" onClick={() => void copy(checklist, 'Fix list')}><Copy size={17} /> Copy Fix List</button><button className="primary-btn" type="button" onClick={() => window.print()}><Printer size={17} /> Print Summary</button></div>
+      <div className="output-actions"><button className="outline-btn" type="button" onClick={() => void copy(checklist)}><Copy size={17} /> Copy Fix List</button><button className="primary-btn" type="button" onClick={() => window.print()}><Printer size={17} /> Print Summary</button></div>
     </section> : <section className="surface output-card" data-path="buyer" aria-labelledby="output-title">
       <div className="output-head"><span className="icon-tile"><Mail size={23} /></span><div><h2 id="output-title">Buyer LC amendment email draft</h2><p>Synthetic draft for human review.</p></div></div>
       <dl className="email-meta"><div><dt>To</dt><dd>{shipment.buyer}</dd></div><div><dt>Subject</dt><dd>{amendmentSubject}</dd></div></dl>
       <div className="email-body">{amendmentBody}</div>
-      <div className="output-actions"><button className="primary-btn buyer-btn" type="button" onClick={() => void copy('To: ' + shipment.buyer + '\nSubject: ' + amendmentSubject + '\n\n' + amendmentBody, 'Email draft')}><Copy size={17} /> Copy Email</button></div>
+      <div className="output-actions"><button className="primary-btn buyer-btn" type="button" onClick={() => void copy('To: ' + shipment.buyer + '\nSubject: ' + amendmentSubject + '\n\n' + amendmentBody)}><Copy size={17} /> Copy Email</button></div>
     </section>}
-    {notice && <div className="toast" role="status" data-success={notice.ok}>{notice.ok && <Check size={17} />}{notice.text}</div>}
+    <div role="status">{notice && <div className="toast" data-success={notice.ok}>{notice.ok && <Check size={17} aria-hidden="true" />}{notice.text}</div>}</div>
   </>;
 }

@@ -1,6 +1,6 @@
-import { ArrowRight, ClipboardCheck, ScanLine, FileCode2, ListTree, Users } from 'lucide-react';
+import { ArrowRight, ClipboardCheck, ScanLine, FileCode2, ListTree } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from 'recharts';
-import { architectureLicenses, findings, modules, paths, sourceLinks } from '../data/mockAuditData';
+import { architectureLicenses, findings, modules, paths, sourceLinks, team } from '../data/mockAuditData';
 
 const moduleIcons = [FileCode2, ScanLine, ClipboardCheck, ListTree];
 const chartData = Object.entries(paths).map(([path, info]) => ({
@@ -48,8 +48,11 @@ export default function Architecture() {
         <ul className="chart-legend">{chartData.map(item => <li key={item.name}><i style={{ background: item.fill }} /><span>{item.name}</span><strong>{item.count}</strong></li>)}</ul>
       </section>
       <section className="surface architecture-block team" aria-labelledby="team-title">
-        <div className="output-head"><span className="icon-tile"><Users size={22} /></span><div><h2 id="team-title">Team six-seven</h2><p>North South University · Department of CSE</p></div></div>
-        <dl><div><dt>Team Leader</dt><dd>Md. Rakib Hasan</dd></div><div><dt>Member 2</dt><dd>Safnur Islam Shemanto</dd></div></dl>
+        <h2 id="team-title">Team six-seven</h2>
+        <ul>{team.map(member => <li key={member.initials}>
+          <span className="team-initials" aria-hidden="true">{member.initials}</span>
+          <div><p className="team-member"><strong>{member.name}</strong>{'role' in member && <strong>{member.role}</strong>}</p><p>{member.contributions}</p></div>
+        </li>)}</ul>
       </section>
     </div>
   </>;

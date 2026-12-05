@@ -1,8 +1,14 @@
 # CleanLC
 
-CleanLC is a static pre-bank export-document audit mockup for Bangladesh’s garment exporters. Team six-seven at North South University CSE prepared it for AetherMind 2026, Round 1, Category 2.5 (Industry & Enterprise Automation).
+CleanLC is Team six-seven’s static pre-bank export-document audit mockup for Bangladesh’s garment exporters, prepared for AetherMind 2026, Round 1, Category 2.5 (Industry & Enterprise Automation).
 
-**Team** · Md. Rakib Hasan (Team Leader) and Safnur Islam Shemanto (Member 2).
+[Live Round 1 mockup](https://clean-lc-round-one.vercel.app/#upload) · [GitHub repository](https://github.com/safnur007/Clean_LC)
+
+## Team six-seven
+
+- **RH · Md. Rakib Hasan (Team Leader)** — System architecture, SWIFT parser, 25–30 UCP/EXP rule engine & commercial-desk validation, Slide Creator.
+- **AI · Afra Ibnat** — Video creator, System architecture, 25–30 UCP/EXP rule engine & commercial-desk validation.
+- **SIS · Safnur Islam Shemanto** — React & Tailwind UI, PDF bounding-box viewer, PaddleOCR & clause matcher.
 
 ## Try the sample
 
@@ -33,6 +39,10 @@ npm run e2e
 
 Vercel builds the app with `npm run build` and serves `dist/`. The build requires no environment variables. The frontend uses React, TypeScript, Vite, Tailwind CSS, Lucide, and Recharts. The single audit fixture lives in `src/data/mockAuditData.ts`.
 
-## Attribution and license
+## AI tool disclosure (Rule 7.2)
 
-OpenAI Codex assisted development, sample data authoring, and verification. OpenAI ImageGen assisted earlier design exploration. The rendered document artwork uses HTML and CSS. The project is released under the [MIT License](LICENSE).
+OpenAI Codex assisted frontend development, sample data authoring, and verification. OpenAI ImageGen assisted earlier design exploration. The rendered document artwork uses HTML and CSS.
+
+The deck proposes PaddleOCR for layout extraction and MiniLM with RapidFuzz for clause matching, with deterministic rules for UCP and EXP checks. The Round 1 mockup simulates those steps with synthetic data.
+
+The project is released under the [MIT License](LICENSE).

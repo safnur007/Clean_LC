@@ -1,10 +1,15 @@
-import { useState, type FormEvent } from 'react';
-import { ArrowRight, Check, ChevronRight, CircleCheck, FileSearch, FileText, ShieldCheck } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
+import { ArrowRight, ArrowUp, Check, CircleCheck, FileSearch, FileText, ShieldCheck } from 'lucide-react';
 import { delayScenario, documents, evidenceFields, findings, paths, shipment, swiftFields, type EvidenceDocument, type FindingPath } from '../data/mockAuditData';
 
 const evidenceDocuments = documents.filter(doc => doc.id !== 'lc');
 const ringNumbers = ['①', '②', '③', '④', '⑤'];
 type Finding = (typeof findings)[number];
+const findingCounts = (Object.entries(paths) as [FindingPath, (typeof paths)[FindingPath]][]).map(([id, path]) => ({
+  id,
+  label: path.reportCount,
+  count: findings.filter(finding => finding.path === id).length,
+}));
 
 function Readiness({ reviewed }: { reviewed: number[] }) {
   const percent = 20 + reviewed.length * 16;
@@ -88,6 +93,16 @@ export function Auditor({ reviewed, toggleReviewed, verified, confirmVerified }:
 }) {
   const [active, setActive] = useState(findings[0]);
   const [document, setDocument] = useState<EvidenceDocument>(findings[0].document);
+  const report = useRef<HTMLHeadingElement>(null);
+  const evidence = useRef<HTMLDivElement>(null);
+  const reviewedActive = reviewed.includes(active.id);
+
+  function selectFinding(finding: Finding) {
+    setActive(finding);
+    setDocument(finding.document);
+    evidence.current?.focus();
+  }
+
   return <>
     <div className="page-head">
       <div><h1>Discrepancy auditor</h1><p>{shipment.exporter}, {shipment.origin} <span>→</span> {shipment.buyer}, {shipment.destination}</p></div>
@@ -95,37 +110,51 @@ export function Auditor({ reviewed, toggleReviewed, verified, confirmVerified }:
     </div>
     <div className="shipment-facts"><span><strong>LC reference</strong> {shipment.reference}</span><span><strong>Credit value</strong> {shipment.value}</span><span><strong>Shipment</strong> {shipment.goods}</span></div>
     <Readiness reviewed={reviewed} />
-    <div className="audit-grid">
+    <section className="slide-panel audit-report" aria-labelledby="report-title">
+      <div className="slide-panel-head">
+        <h2 id="report-title" tabIndex={-1} ref={report}>Pre-bank audit report · {shipment.reference}</h2>
+        <ul className="report-counts" aria-label="Findings by review path">
+          {findingCounts.map(({ id, label, count }) => <li key={id} data-path={id}>{count} {label}</li>)}
+        </ul>
+      </div>
+      <ol className="report-findings">
+        {findings.map(finding => <li key={finding.id} data-path={finding.path}>
+          <button type="button" className="report-finding" aria-pressed={finding.id === active.id}
+            aria-controls="finding-evidence" onClick={() => selectFinding(finding)}>
+            <span className="report-finding-copy">
+              <span className="report-finding-heading">
+                <span className="report-badge">#{finding.id} · {paths[finding.path].reportBadge}{finding.path === 'human' ? ' ' + finding.confidence + '%' : ''}</span>
+                <strong>{finding.title} (:{finding.lcTag}:)</strong>
+                {reviewed.includes(finding.id) && <Check className="review-check shrink-0" size={18} aria-hidden="true" />}
+              </span>
+              <span>{finding.summary}{reviewed.includes(finding.id) && <span className="sr-only"> Reviewed.</span>}</span>
+            </span>
+            <span className="report-rule">{finding.rule}</span>
+          </button>
+        </li>)}
+      </ol>
+    </section>
+    <div className="audit-grid" id="finding-evidence" role="region" aria-label="Selected finding evidence" tabIndex={-1} ref={evidence}>
       <MasterCredit finding={active} />
       <DocumentViewer finding={active} document={document} setDocument={setDocument} />
-      <section className="surface audit-pane inspector" aria-labelledby="findings-title">
-        <div className="pane-title"><h2 id="findings-title">Findings</h2><span>{findings.length} findings</span></div>
-        <ol className="finding-list">
-          {findings.map(finding => {
-            const selected = finding.id === active.id;
-            const done = reviewed.includes(finding.id);
-            return <li className="finding" key={finding.id} data-selected={selected} data-path={finding.path}>
-              <button className="finding-select" type="button" aria-expanded={selected} onClick={() => { setActive(finding); setDocument(finding.document); }}>
-                <span className="finding-number" aria-hidden="true">{ringNumbers[finding.id - 1]}</span>
-                <span><strong>{finding.title}</strong><small>{paths[finding.path].name}{finding.path === 'human' ? ' · OCR 78% < 85%' : ''}{done ? ' · Reviewed' : ''}</small></span>
-                {done ? <Check size={16} className="review-check" aria-label="Reviewed" /> : <ChevronRight size={17} className="finding-chevron" />}
-              </button>
-              {selected && <div className="finding-detail">
-                <dl className="finding-values">
-                  <div><dt>Expected</dt><dd>{finding.expected}</dd></div>
-                  <div><dt>Observed</dt><dd>{finding.observed}</dd></div>
-                </dl>
-                <p className="finding-rule">{finding.rule} <span>· OCR {finding.confidence}%</span></p>
-                <p className="next-action">{finding.nextAction}</p>
-                {finding.path === 'human' && <HumanConfirmation verified={verified} setVerified={value => confirmVerified(value, finding.id)} />}
-                <button type="button" className="soft-btn review-toggle" aria-pressed={done}
-                  aria-label={'Mark Reviewed: ' + finding.title} disabled={finding.path === 'human' && !verified} onClick={() => toggleReviewed(finding.id)}>
-                  <Check size={15} />Mark Reviewed
-                </button>
-              </div>}
-            </li>;
-          })}
-        </ol>
+      <section className="surface audit-pane inspector" aria-labelledby="finding-title" data-path={active.path}>
+        <div className="pane-title"><span className="finding-number shrink-0" aria-hidden="true">{ringNumbers[active.id - 1]}</span><h2 id="finding-title">{active.title}</h2></div>
+        <div className="finding-detail">
+          <dl className="finding-values">
+            <div><dt>Expected</dt><dd>{active.expected}</dd></div>
+            <div><dt>Observed</dt><dd>{active.observed}</dd></div>
+          </dl>
+          <p className="finding-rule">{active.rule} <span>· OCR {active.confidence}%</span></p>
+          <p className="next-action">{active.nextAction}</p>
+          {active.path === 'human' && <HumanConfirmation verified={verified} setVerified={value => confirmVerified(value, active.id)} />}
+          <div className="finding-actions">
+            <button type="button" className="soft-btn review-toggle" aria-pressed={reviewedActive}
+              aria-label={'Mark Reviewed: ' + active.title} disabled={active.path === 'human' && !verified} onClick={() => toggleReviewed(active.id)}>
+              <Check size={15} />Mark Reviewed
+            </button>
+            <button type="button" className="soft-btn review-toggle" onClick={() => report.current?.focus()}><ArrowUp size={15} />Back to report</button>
+          </div>
+        </div>
       </section>
     </div>
     <div className="audit-bottom"><p><ShieldCheck size={18} /> Human-in-the-loop pre-check copilot. Preserve original legal documents. Final bank acceptance follows the bank’s review.</p>

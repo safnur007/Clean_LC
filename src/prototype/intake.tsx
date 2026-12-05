@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, CircleHelp, ClipboardList, FileSearch, FileText, LoaderCircle, PackageCheck, ScanLine, Ship, Upload, X, Zap } from 'lucide-react';
+import { ArrowRight, Check, CircleHelp, FileText, LoaderCircle, ScanLine, Upload, X, Zap } from 'lucide-react';
 import { documents, modules, shipment, sourceLinks, type DocumentId } from '../data/mockAuditData';
-
-const documentIcons = { lc: FileSearch, invoice: FileText, packing: PackageCheck, bl: Ship, exp: ClipboardList };
 
 function SampleArtwork() {
   return <div className="sample-art" aria-hidden="true">
@@ -20,18 +18,19 @@ function SampleArtwork() {
   </div>;
 }
 
-function UploadCard({ id, label, detail, filename, onChange }: {
-  id: DocumentId; label: string; detail: string; filename?: string; onChange: (filename?: string) => void;
+function UploadCard({ id, label, format, detail, sample, filename, onChange }: (typeof documents)[number] & {
+  filename?: string; onChange: (filename?: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [hover, setHover] = useState(false);
   const [error, setError] = useState('');
-  const Icon = documentIcons[id];
+  const accept = id === 'lc' ? '.pdf,.png,.jpg,.jpeg,.txt' : '.pdf,.png,.jpg,.jpeg';
   function receive(items: FileList | null) {
     const file = items?.[0];
     if (!file) return;
-    if (!/\.(pdf|png|jpe?g)$/i.test(file.name)) {
-      setError('Choose a PDF, PNG, or JPG.');
+    const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+    if (!accept.split(',').includes(extension)) {
+      setError(id === 'lc' ? 'Choose a TXT, PDF, PNG, or JPG.' : 'Choose a PDF, PNG, or JPG.');
       return;
     }
     setError('');
@@ -40,14 +39,21 @@ function UploadCard({ id, label, detail, filename, onChange }: {
   return <article className="surface upload-card" data-dragging={hover} onDragOver={event => { event.preventDefault(); setHover(true); }}
     onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHover(false); }}
     onDrop={event => { event.preventDefault(); setHover(false); receive(event.dataTransfer.files); }}>
-    <div className="upload-label"><span className="icon-tile"><Icon size={20} /></span><div><h3>{label}</h3><p>{detail}</p></div></div>
-    <input ref={input} type="file" accept=".pdf,.png,.jpg,.jpeg" hidden onChange={event => { receive(event.target.files); event.target.value = ''; }} />
-    <div className="upload-controls">
-      <button className="soft-btn upload-btn" type="button" title={filename} onClick={() => input.current?.click()} aria-label={filename ? 'Replace ' + label + ': ' + filename : 'Choose file for ' + label}>
-        {filename ? <Check size={15} /> : <Upload size={15} />}<span>{filename ?? 'Choose file'}</span>
-      </button>
-      {filename && <button className="icon-btn" type="button" aria-label={'Remove ' + label} onClick={() => { onChange(); setError(''); }}><X size={15} /></button>}
+    <div className="upload-card-head">
+      <span className="upload-format">{format}</span>
+      <input ref={input} type="file" accept={accept} hidden onChange={event => { receive(event.target.files); event.target.value = ''; }} />
+      <div className="upload-controls">
+        <button className="upload-btn" type="button" onClick={() => input.current?.click()} aria-label={filename ? 'Replace ' + label : 'Attach ' + label}>
+          <Upload size={19} aria-hidden="true" /> {filename ? 'Replace' : 'Attach'}
+        </button>
+        {filename && <button className="icon-btn" type="button" aria-label={'Remove ' + label} onClick={() => { onChange(); setError(''); }}><X size={15} /></button>}
+      </div>
     </div>
+    <div className="upload-label">
+      <h3><FileText size={25} aria-hidden="true" />{label}</h3>
+      <p>{detail}</p>
+    </div>
+    <p className="upload-sample">{filename ? 'Selected: ' + filename : 'Sample: ' + sample}</p>
     {error && <p className="file-error" role="alert">{error}</p>}
   </article>;
 }
@@ -86,8 +92,9 @@ export function Intake({ files, setFile, openSample }: {
         <span>{index < stage ? <Check size={15} /> : index + 1}</span><div><strong>{module.name}</strong><small>{module.progress}</small></div>
       </li>)}</ol>
     </section>}
-    <section className="upload-section" aria-labelledby="upload-heading">
-      <div className="section-heading"><div><h2 id="upload-heading">Upload 5 core documents</h2><p>Choose or drop files to preview their names locally. The audit uses the sample bundle.</p></div><span className="mini-pill">{documents.filter(doc => files[doc.id]).length} of 5 selected</span></div>
+    <section className="slide-panel upload-section" aria-labelledby="upload-heading" aria-describedby="upload-description">
+      <div className="slide-panel-head"><h2 id="upload-heading">Upload 5 core export documents</h2><span className="upload-scope">Scope Locked: 5 Docs Only</span></div>
+      <p className="sr-only" id="upload-description">Choose or drop files to preview their names locally. The audit uses the sample bundle.</p>
       <div className="upload-grid">
         {documents.map(doc => <UploadCard key={doc.id} {...doc} filename={files[doc.id]} onChange={name => setFile(doc.id, name)} />)}
       </div>

@@ -12,11 +12,11 @@ export const shipment = {
 };
 
 export const documents = [
-  { id: 'lc', label: 'Master LC', detail: 'SWIFT MT700 / MT707', reference: shipment.reference },
-  { id: 'invoice', label: 'Commercial Invoice', detail: 'Value and goods', reference: 'INV-RMG-8841' },
-  { id: 'packing', label: 'Packing List', detail: 'Cartons and quantities', reference: 'PKL-RMG-8841' },
-  { id: 'bl', label: 'Bill of Lading', detail: 'On-board shipment record', reference: 'BL-CTG-HAM-8841' },
-  { id: 'exp', label: 'BD Bank EXP Form', detail: 'Bangladesh Bank export declaration', reference: 'EXP-BD-8841' },
+  { id: 'lc', label: 'Master LC (MT700/707)', format: 'MT700', detail: 'Controlling bank credit terms & ISO 15022 tags', sample: 'MT700-BD-2026-8841.txt', reference: shipment.reference },
+  { id: 'invoice', label: 'Commercial Invoice', format: 'INV PDF', detail: 'Value, unit price, quantity & HS cross-check', sample: 'INV-8841-DHAKA-RMG.pdf', reference: 'INV-RMG-8841' },
+  { id: 'packing', label: 'Packing List', format: 'PKL PDF', detail: 'Carton count, net/gross weight & goods match', sample: 'PKL-8841-CARTONS.pdf', reference: 'PKL-RMG-8841' },
+  { id: 'bl', label: 'Bill of Lading (B/L)', format: 'B/L PDF', detail: 'On-board date (:44C:), port stamps & clean clause', sample: 'BL-261208-CHATTOGRAM.pdf', reference: 'BL-CTG-HAM-8841' },
+  { id: 'exp', label: 'Bangladesh Bank EXP Form', format: 'EXP FORM', detail: '14-day BB FEPD Cir. 26 window, HS & FOB value', sample: 'BB-EXP-14DAY-8841.pdf', reference: 'EXP-BD-8841' },
 ] as const;
 
 export type DocumentId = (typeof documents)[number]['id'];
@@ -64,9 +64,9 @@ export const evidenceFields: Record<EvidenceDocument, EvidenceField[]> = {
 };
 
 export const paths = {
-  internal: { name: 'Internal fix', plural: 'Internal fixes', number: 1, color: '#0070C0' },
-  human: { name: 'Human gate', plural: 'Human gate', number: 2, color: '#F97316' },
-  buyer: { name: 'Buyer amendment', plural: 'Buyer amend', number: 3, color: '#10B981' },
+  internal: { name: 'Internal fix', plural: 'Internal fixes', reportCount: 'Fixes', reportBadge: 'Internal fix', number: 1, color: '#0070C0' },
+  human: { name: 'Human gate', plural: 'Human gate', reportCount: 'OCR <85%', reportBadge: 'OCR gate', number: 2, color: '#F97316' },
+  buyer: { name: 'Buyer amendment', plural: 'Buyer amend', reportCount: 'Amend', reportBadge: 'Buyer amend', number: 3, color: '#10B981' },
 } as const;
 
 export type FindingPath = keyof typeof paths;
@@ -83,15 +83,22 @@ type Finding = {
   rule: string;
   confidence: number;
   nextAction: string;
+  summary: string;
 };
 
 export const findings: Finding[] = [
-  { id: 1, path: 'internal', title: 'Invoice exceeds LC amount', document: 'invoice', evidence: 'total', lcTag: '32B', expected: shipment.value, observed: 'USD 186,200.00', rule: 'UCP 600 Art. 18', confidence: 99, nextAction: 'Ask the invoice issuer to reconcile the billed amount with the source records and the LC limit before submission.' },
-  { id: 2, path: 'internal', title: 'Carton count mismatch', document: 'packing', evidence: 'cartons', lcTag: '45A', expected: '1,000 Cartons', observed: '990 Cartons', rule: 'UCP 600 Art. 14(d)', confidence: 99, nextAction: 'Verify the physical carton count against the invoice. Have the packing-list issuer correct any confirmed entry error.' },
-  { id: 3, path: 'internal', title: 'EXP form HS-code mismatch', document: 'exp', evidence: 'hs', lcTag: '45A', expected: 'HS 6109.10', observed: 'HS 6109.90', rule: 'BB FEPD Cir. 26 / UCP 600 Art. 14(d)', confidence: 98, nextAction: 'Verify the HS classification against the LC and invoice, then have the authorized preparer correct the EXP entry if confirmed.' },
-  { id: 4, path: 'human', title: 'Low-confidence stamp scan', document: 'bl', evidence: 'discharge', lcTag: '44F', expected: 'HAMBURG PORT', observed: 'HAMBRUG PORT', rule: 'ISBP 821 A23 · Human confirmation required', confidence: 78, nextAction: 'Read the original stamped bill of lading and record the verified text below.' },
-  { id: 5, path: 'buyer', title: 'Late shipment date violation', document: 'bl', evidence: 'shipment', lcTag: '44C', expected: shipment.shipBy, observed: shipment.shipped, rule: 'UCP 600 Art. 20 · LC field :44C:', confidence: 97, nextAction: 'Never alter a legal B/L date. Request a buyer LC amendment before presenting.' },
+  { id: 1, path: 'internal', title: 'Invoice Exceeds LC Amount', document: 'invoice', evidence: 'total', lcTag: '32B', expected: shipment.value, observed: 'USD 186,200.00', rule: 'UCP 600 Art. 18', confidence: 99, summary: 'Commercial Invoice bills USD 186,200.00 vs. LC :32B: USD 184,500.00 (0% tolerance).', nextAction: 'Ask the invoice issuer to reconcile the billed amount with the source records and the LC limit before submission.' },
+  { id: 2, path: 'internal', title: 'Carton Count Mismatch', document: 'packing', evidence: 'cartons', lcTag: '45A', expected: '1,000 Cartons', observed: '990 Cartons', rule: 'UCP 600 Art. 14(d)', confidence: 99, summary: 'Packing List lists 990 Cartons vs. Invoice & LC :45A: 1,000 Export Cartons.', nextAction: 'Verify the physical carton count against the invoice. Have the packing-list issuer correct any confirmed entry error.' },
+  { id: 3, path: 'internal', title: 'EXP Form HS-Code Conflict', document: 'exp', evidence: 'hs', lcTag: '45A', expected: 'HS 6109.10', observed: 'HS 6109.90', rule: 'BB FEPD Cir. 26 / UCP 600 Art. 14(d)', confidence: 98, summary: 'Bangladesh Bank EXP Form declares HS 6109.90 vs. LC :45A: & Invoice HS 6109.10.', nextAction: 'Verify the HS classification against the LC and invoice, then have the authorized preparer correct the EXP entry if confirmed.' },
+  { id: 4, path: 'human', title: 'Low-Confidence Stamped Scan', document: 'bl', evidence: 'discharge', lcTag: '44F', expected: 'HAMBURG PORT', observed: 'HAMBRUG PORT', rule: 'ISBP 821 A23', confidence: 78, summary: 'Smudged B/L Port of Discharge stamp reads "HAMBRUG PORT" vs. LC :44F: "HAMBURG PORT".', nextAction: 'Read the original stamped bill of lading and record the verified text below.' },
+  { id: 5, path: 'buyer', title: 'Late Shipment Date Violation', document: 'bl', evidence: 'shipment', lcTag: '44C', expected: shipment.shipBy, observed: shipment.shipped, rule: 'UCP 600 Art. 20', confidence: 97, summary: 'B/L Shipped-on-Board Date (2026-12-08) is 3 days after LC :44C: (261205 / 2026-12-05).', nextAction: 'Never alter a legal B/L date. Request a buyer LC amendment before presenting.' },
 ];
+
+export const team = [
+  { initials: 'RH', name: 'Md. Rakib Hasan', role: 'Team Leader', contributions: 'System architecture, SWIFT parser, 25–30 UCP/EXP rule engine & commercial-desk validation, Slide Creator.' },
+  { initials: 'AI', name: 'Afra Ibnat', contributions: 'Video creator, System architecture, 25–30 UCP/EXP rule engine & commercial-desk validation.' },
+  { initials: 'SIS', name: 'Safnur Islam Shemanto', contributions: 'React & Tailwind UI, PDF bounding-box viewer, PaddleOCR & clause matcher.' },
+] as const;
 
 export const modules = [
   { name: 'SWIFT Parser', progress: ':20, :31D, :32B, :44C, :48, optional :45A–47A and MT707', stack: 'SWIFT fields :20, :31D, :32B, :44C, :48, optional :45A–47A' },

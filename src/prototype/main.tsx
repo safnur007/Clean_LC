@@ -1,6 +1,5 @@
 import { StrictMode, Suspense, lazy, useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
-import { FileSearch } from 'lucide-react';
 import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/geist-mono/wght.css';
 import type { DocumentId } from '../data/mockAuditData';
@@ -54,13 +53,13 @@ function App() {
     <header className="header">
       <div className="container header-inner">
         <a className="brand" href="#upload">
-          <span className="brand-mark"><FileSearch size={23} strokeWidth={1.8} /></span>
-          <span><strong>Clean<span>LC</span></strong><small>Team six-seven · NSU CSE</small></span>
+          <img className="brand-mark" src="/cleanlc.svg" width="39" height="39" alt="" />
+          <span><strong>Clean<span>LC</span></strong><small>Team six-seven</small></span>
         </a>
         <nav aria-label="Prototype views" className="navigation">
           {pages.map(([id, label]) => <a key={id} href={'#' + id} aria-current={view === id ? 'page' : undefined}>{label}</a>)}
         </nav>
-        <span className="competition">Round 1 submission <span>·</span> Category 2.5</span>
+        <span className="competition">Static UI Mockup · Sample Data (Round 1: No Backend)</span>
       </div>
     </header>
     <main className="container main" tabIndex={-1} ref={main}>
