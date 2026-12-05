@@ -43,6 +43,8 @@ Vercel builds the app with `npm run build` and serves `dist/`. The build require
 
 OpenAI Codex assisted frontend development, sample data authoring, and verification. OpenAI ImageGen assisted earlier design exploration. The rendered document artwork uses HTML and CSS.
 
+Used Perplexity AI for research and DaVinci Resolve for video video editing
+
 The deck proposes PaddleOCR for layout extraction and MiniLM with RapidFuzz for clause matching, with deterministic rules for UCP and EXP checks. The Round 1 mockup simulates those steps with synthetic data.
 
 The project is released under the [MIT License](LICENSE).
